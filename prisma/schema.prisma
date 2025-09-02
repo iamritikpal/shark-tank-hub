@@ -1,0 +1,135 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Product {
+  id            String   @id @default(cuid())
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  name          String
+  slug          String   @unique
+  brand         String
+  shortDesc     String
+  longDesc      String?
+  category      String
+  season        Int?
+  episode       Int?
+  sharks        String   // comma-separated names
+  images        ProductImage[]
+  priceINR      Int?
+  rating        Float? // optional aggregate rating
+  availability  String? // In Stock / Out of Stock / Preorder
+  affiliateLinks AffiliateLink[]
+  tags          String   // comma-separated tags
+  popularity    Int      @default(0)
+  posts         Post[]   @relation("ProductPosts")
+}
+
+model ProductImage {
+  id        String   @id @default(cuid())
+  url       String
+  alt       String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId String
+  sortIndex Int      @default(0)
+}
+
+model AffiliateLink {
+  id        String   @id @default(cuid())
+  vendor    String   // Amazon, Flipkart, Brand
+  url       String
+  lastCheckedAt DateTime?
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId String
+  clicks    Int      @default(0)
+}
+
+model Post {
+  id          String   @id @default(cuid())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  title       String
+  slug        String   @unique
+  excerpt     String
+  contentMD   String   // Markdown summary (our transform)
+  sourceUrl   String
+  sourceSite  String
+  sourceType  String   // rss | youtube | linkedin | press | x
+  publishedAt DateTime?
+  status      PostStatus @default(DRAFT)
+  products    Product[] @relation("ProductPosts")
+  tags        String   // comma-separated tags
+}
+
+enum PostStatus { 
+  DRAFT 
+  PUBLISHED 
+  REJECTED 
+}
+
+model ClickEvent {
+  id          String   @id @default(cuid())
+  createdAt   DateTime @default(now())
+  type        String   // affiliate_click, outbound, etc.
+  productId   String?
+  affiliateId String?
+  ref         String?  // referer
+  userAgent   String?
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String?
+  email     String?  @unique
+  role      Role     @default(USER)
+  accounts  Account[]
+  sessions  Session[]
+}
+
+enum Role { 
+  USER 
+  ADMIN 
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}

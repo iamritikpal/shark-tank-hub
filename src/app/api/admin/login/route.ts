@@ -1,0 +1,35 @@
+import { NextRequest, NextResponse } from 'next/server'
+
+export async function POST(request: NextRequest) {
+  try {
+    const { username, password } = await request.json()
+
+    // Get admin credentials from environment variables
+    const adminUsername = process.env.ADMIN_USERNAME
+    const adminPassword = process.env.ADMIN_PASSWORD
+
+    // Check if credentials are configured
+    if (!adminUsername || !adminPassword) {
+      return NextResponse.json(
+        { error: 'Admin credentials not configured' },
+        { status: 500 }
+      )
+    }
+
+    // Validate credentials
+    if (username === adminUsername && password === adminPassword) {
+      // In a real app, you'd create a session/token here
+      return NextResponse.json({ success: true })
+    } else {
+      return NextResponse.json(
+        { error: 'Invalid credentials' },
+        { status: 401 }
+      )
+    }
+  } catch (error) {
+    return NextResponse.json(
+      { error: 'Internal server error' },
+      { status: 500 }
+    )
+  }
+}
